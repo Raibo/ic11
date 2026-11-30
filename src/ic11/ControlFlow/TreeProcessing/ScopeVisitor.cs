@@ -51,8 +51,7 @@ public class ScopeVisitor
         }
 
         if (statement is IExpressionContainer ec)
-            foreach (var item in ec.Expressions)
-                VisitExpression(item);
+            VisitExpressions(ec);
 
         var node = (Node)statement;
         node.Scope = _currentScope;
@@ -162,13 +161,18 @@ public class ScopeVisitor
     private void VisitExpression(IExpression expression)
     {
         if (expression is IExpressionContainer innerContainer)
-        {
-            foreach (var item in innerContainer.Expressions)
-                VisitExpression(item);
-        }
+            VisitExpressions(innerContainer);
 
         var node = (Node)expression;
         node.Scope = _currentScope;
         node.SetIndex(ref _currentScope.CurrentNodeOrder);
+    }
+
+    private void VisitExpressions(IExpressionContainer container)
+    {
+        // Scope indices must follow code generation, which evaluates call arguments right to left.
+        var expressions = container is MethodCall ? container.Expressions.Reverse() : container.Expressions;
+        foreach (var expression in expressions)
+            VisitExpression(expression);
     }
 }
